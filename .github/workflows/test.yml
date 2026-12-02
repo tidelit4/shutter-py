@@ -8,16 +8,46 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
       - name: Install
         run: |
           python -m pip install --upgrade pip
           pip install -e . pytest
           pip show py_ecc pycryptodome | grep -E "^(Name|Version)"
-          python -c "import py_ecc.bls.hash_to_curve as h; print([n for n in dir(h) if 'hash_to' in n])"
       - name: Test
         run: pytest -v -rA --durations=15 -m "not live"
+      - name: CLI smoke
+        run: |
+          shutter --version
+          shutter --help
+
+  interop:
+    # Byte-for-byte and both-direction decryption against the official TypeScript SDK.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: |
+          pip install -e .
+          mkdir -p /tmp/ts && cd /tmp/ts && npm init -y >/dev/null && npm install @shutter-network/shutter-sdk
+      - name: Python encrypts
+        run: python interop/py_side.py gen /tmp/cases.json
+      - name: TS SDK decrypts and encrypts
+        run: cp interop/ts_side.mjs /tmp/ts/ && node /tmp/ts/ts_side.mjs /tmp/cases.json /tmp/ts.json
+      - name: Python checks
+        run: python interop/py_side.py check /tmp/cases.json /tmp/ts.json
