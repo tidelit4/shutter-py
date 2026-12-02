@@ -1,7 +1,7 @@
 """Cross-implementation check against the official TypeScript SDK (@shutter-network/shutter-sdk).
 
     python interop/py_side.py gen  cases.json          # keys + Python ciphertexts
-    node   interop/ts_side.mjs     cases.json ts.json  # TS decrypts ours, encrypts its own
+    node   interop/ts_side.cjs     cases.json ts.json  # TS decrypts ours, encrypts its own
     python interop/py_side.py check cases.json ts.json # Python decrypts TS output, compares all
 
 A throwaway eon secret stands in for the keypers, so the epoch secret key is known.

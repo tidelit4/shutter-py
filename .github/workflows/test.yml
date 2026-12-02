@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,6 +48,6 @@ jobs:
       - name: Python encrypts
         run: python interop/py_side.py gen /tmp/cases.json
       - name: TS SDK decrypts and encrypts
-        run: cp interop/ts_side.mjs /tmp/ts/ && node /tmp/ts/ts_side.mjs /tmp/cases.json /tmp/ts.json
+        run: cp interop/ts_side.cjs /tmp/ts/ && node /tmp/ts/ts_side.cjs /tmp/cases.json /tmp/ts.json
       - name: Python checks
         run: python interop/py_side.py check /tmp/cases.json /tmp/ts.json
