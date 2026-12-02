@@ -149,3 +149,21 @@ def test_api_key_from_env(monkeypatch):
 
     main(["encrypt", "--at", "+60", "-m", "x"], client_factory=factory, now=lambda: NOW, out=io.StringIO())
     assert seen["key"] == "K"
+
+
+def test_python_dash_m_decrypts_sdk_vector():
+    """``python -m shutter decrypt-offline`` on the SDK's 'A message' vector, in a real subprocess."""
+    import subprocess
+    import sys
+
+    from conftest import load_vectors
+
+    vec = [v for v in load_vectors("decryption") if v["test_data"]["expected"] == "0x41206d657373616765"][0]
+    td = vec["test_data"]
+    res = subprocess.run(
+        [sys.executable, "-m", "shutter", "decrypt-offline",
+         "--ciphertext", td["cipher"], "--key", td["epoch_secret_key"]],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert res.returncode == 0, res.stderr
+    assert res.stdout.strip() == "A message"
