@@ -1,0 +1,31 @@
+name: live-chiado
+
+on:
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest
+      - name: Live round trip (Chiado)
+        env:
+          SHUTTER_LIVE: "1"
+          SHUTTER_TRANSCRIPT: live-transcript.json
+        run: pytest -v -rA -m live tests/test_live_chiado.py
+      - name: Transcript
+        if: always()
+        run: cat live-transcript.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-transcript
+          path: live-transcript.json
