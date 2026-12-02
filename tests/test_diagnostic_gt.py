@@ -42,6 +42,11 @@ def test_gt_layout_search():
                 matches.append((order, k, i, e))
     print("GT_LAYOUT_SEARCH current=%r matches=%r" % (crypto.GT_LAYOUT, matches))
     assert matches, "no candidate GT layout matched; see report"
+    assert [(m[0], m[1] * pow(P, m[2], Q) % Q) for m in matches] == [
+        (crypto.GT_LAYOUT[0], crypto.GT_LAYOUT[1] % Q)
+    ]
+    # the fast conjugate-cube path equals the generic exponentiation
+    assert crypto.to_blst_gt(gt) == gt ** (-3 % Q)
 
 
 def test_gt_enc_equals_dec():

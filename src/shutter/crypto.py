@@ -107,10 +107,25 @@ def _xor(a: bytes, b: bytes) -> bytes:
 # py_ecc FQ12 is Fp[w]/(w^12 - 2 w^6 + 2) with u = w^6 - 1 (u^2 = -1, w^6 = 1 + u). An element
 # sum_n c_n w^n therefore has Fp2 coefficient (c_k + c_{k+6}) + c_{k+6} u for w^k (k = 0..5).
 #
-# GT_LAYOUT selects (byte order, exponent). "blst" with exponent 1 is the analytic
-# expectation. tests/test_diagnostic_gt.py searches the alternatives against the vectors.
+# GT_LAYOUT selects (byte order, exponent). tests/test_diagnostic_gt.py searched 6 byte
+# orders x 36 exponents (k * p^i, k in +-1,+-2,+-3) against the SDK vectors (CI run
+# 46864563591). Exactly one matched: order "blst" with exponent -3. In other words,
+# blst_value == py_ecc_value^-3. Most likely explanation, not verified in the source: the cube
+# is from blst's final-exponentiation hard part (a multiple of (p^4-p^2+1)/r), and the inverse
+# is from the conjugation convention for the negative BLS parameter x.
 
-GT_LAYOUT: Tuple[str, int] = ("blst", 1)
+GT_LAYOUT: Tuple[str, int] = ("blst", -3)
+
+
+def _conj(x: FQ12) -> FQ12:
+    """x^(p^6), i.e. w -> -w. For unitary (cyclotomic) elements this is x^-1."""
+    return FQ12([(-int(c) if n % 2 else int(c)) % P for n, c in enumerate(x.coeffs)])
+
+
+def to_blst_gt(x: FQ12) -> FQ12:
+    """Map a py_ecc pairing output to the GT element blst would produce (x^-3)."""
+    y = _conj(x)
+    return y * y * y
 
 
 def _fp2_coeffs(x: FQ12) -> List[Tuple[int, int]]:
@@ -139,7 +154,9 @@ def _serialize(x: FQ12, order: str) -> bytes:
 
 def gt_to_bytes(x: FQ12, layout: Optional[Tuple[str, int]] = None) -> bytes:
     order, exp = layout or GT_LAYOUT
-    if exp != 1:
+    if exp == -3:
+        x = to_blst_gt(x)
+    elif exp != 1:
         x = x ** (exp % Q)
     return _serialize(x, order)
 
