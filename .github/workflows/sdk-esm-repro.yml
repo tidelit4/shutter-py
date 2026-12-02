@@ -1,0 +1,34 @@
+name: sdk-esm-repro
+
+on: workflow_dispatch
+
+env:
+  # eon_public_key of the SDK's own tests/test-data.json
+  EON: "0x8b36251faf28be849a2ca9212ae7ceeb6b6848d58a3d5d77e1629c9d7ebdee3dad594c6af6b66e7a6e4b27e54778b8fd1491868c2938c93285be79168c0210d632a2a553f6b03940dd08312d32ea718e0f8c4488f39e6f34e27add4506631ddb"
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "22", "24"]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install SDK 0.0.2 in an empty project
+        run: mkdir r && cd r && npm init -y >/dev/null && npm install @shutter-network/shutter-sdk@0.0.2 && node --version
+      - name: CJS (require)
+        working-directory: r
+        run: |
+          printf '%s\n' 'const { encryptData } = require("@shutter-network/shutter-sdk");' \
+            'encryptData("0x41", "0x" + "11".repeat(32), process.env.EON, "0x" + "22".repeat(32)).then((c) => console.log("CJS OK", c.slice(0, 20)));' > cjs.cjs
+          node cjs.cjs
+      - name: ESM (import)
+        working-directory: r
+        run: |
+          printf '%s\n' 'import { encryptData } from "@shutter-network/shutter-sdk";' \
+            'const c = await encryptData("0x41", "0x" + "11".repeat(32), process.env.EON, "0x" + "22".repeat(32));' \
+            'console.log("ESM OK", c.slice(0, 20));' > esm.mjs
+          node esm.mjs
