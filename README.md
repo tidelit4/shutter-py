@@ -100,7 +100,7 @@ Without a key, Gnosis mainnet allows only a few calls per day per IP. Chiado is 
 ## License
 
 MIT; see [LICENSE](LICENSE). The crypto is a port of shutter-sdk (MIT, Copyright (c) 2025 Shutter
-Network; its notice is reproduced in LICENSE), and the test vectors are copied from it.
+Network; its notice is reproduced in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)), and the test vectors are copied from it.
 This is an independent project and is not affiliated with or endorsed by Shutter Network.
 
 Written with help from an AI coding assistant (Claude); every result above comes from CI runs.
