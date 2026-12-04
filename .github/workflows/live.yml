@@ -1,7 +1,11 @@
-name: live-chiado
+name: live
 
 on:
   workflow_dispatch:
+    inputs:
+      network:
+        description: chiado or gnosis
+        default: chiado
 
 jobs:
   live:
@@ -16,9 +20,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e . pytest
-      - name: Live round trip (Chiado)
+      - name: Live round trip (${{ inputs.network }})
         env:
           SHUTTER_LIVE: "1"
+          SHUTTER_NETWORK: ${{ inputs.network }}
           SHUTTER_TRANSCRIPT: live-transcript.json
         run: pytest -v -rA -m live tests/test_live_chiado.py
       - name: Transcript

@@ -1,4 +1,6 @@
-"""Live round trip against the Chiado Shutter API (opt-in: SHUTTER_LIVE=1, ``-m live``).
+"""Live round trip against the Shutter API (opt-in: SHUTTER_LIVE=1, ``-m live``).
+
+Network from $SHUTTER_NETWORK: ``chiado`` (default, unlimited) or ``gnosis`` (keyless mainnet is rate limited).
 
 get_data_for_encryption -> register identity (+2 min, API pays gas) -> encrypt locally ->
 wait -> get_decryption_key -> decrypt locally, and compare with the server's
@@ -19,6 +21,7 @@ pytestmark = pytest.mark.live
 
 LEAD = int(os.environ.get("SHUTTER_LEAD_SECONDS", "120"))
 TIMEOUT = int(os.environ.get("SHUTTER_WAIT_TIMEOUT", "600"))
+NETWORK = os.environ.get("SHUTTER_NETWORK", "chiado")
 
 
 def _now():
@@ -26,8 +29,8 @@ def _now():
 
 
 @pytest.mark.skipif(os.environ.get("SHUTTER_LIVE") != "1", reason="set SHUTTER_LIVE=1")
-def test_chiado_round_trip():
-    log = {"network": "chiado", "events": []}
+def test_live_round_trip():
+    log = {"network": NETWORK, "events": []}
 
     def ev(name, **kw):
         kw.update(event=name, t=_now())
@@ -35,14 +38,14 @@ def test_chiado_round_trip():
         print("LIVE", json.dumps(kw))
 
     out = os.environ.get("SHUTTER_TRANSCRIPT", "live-transcript.json")
-    api = ShutterClient("chiado")
+    api = ShutterClient(NETWORK)
     prefix = os.urandom(32)
     msg = b"shutter-py live round trip " + str(_now()).encode()
     try:
         gd = api.time_get_data_for_encryption(identity_prefix=prefix)
         ev("get_data_for_encryption", eon=gd.eon, identity=gd.identity, identity_prefix=gd.identity_prefix,
            epoch_id=gd.epoch_id)
-        assert gd.identity == identity_from_prefix(prefix, NETWORKS["chiado"].api_registrar)
+        assert gd.identity == identity_from_prefix(prefix, NETWORKS[NETWORK].api_registrar)
         assert "0x" + _encode_g1(compute_identity(gd.identity)).hex() == gd.epoch_id
 
         ts = _now() + LEAD
